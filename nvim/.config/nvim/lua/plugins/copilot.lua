@@ -5,6 +5,7 @@ Plugin.event = "InsertEnter"
 function Plugin.config()
     local copilot = require("copilot")
     copilot.setup({
+        auth_provider_url = vim.env.COPILOT_AUTH_PROVIDER_URL,
         copilot_model = "gpt-41-copilot",
         panel = {
             enabled = false,
