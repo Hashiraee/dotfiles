@@ -193,10 +193,10 @@ end
 local function lsp()
     local count = {}
     local levels = {
-        errors = "ERROR",
-        warnings = "WARN",
-        info = "INFO",
-        hints = "HINT",
+        errors = vim.diagnostic.severity.ERROR,
+        warnings = vim.diagnostic.severity.WARN,
+        info = vim.diagnostic.severity.INFO,
+        hints = vim.diagnostic.severity.HINT
     }
 
     for k, level in pairs(levels) do
