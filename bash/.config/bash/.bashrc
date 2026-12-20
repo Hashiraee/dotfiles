@@ -6,10 +6,11 @@
 [[ -z $PS1 ]] && return
 
 # =============================================================================
-# Homebrew (must be first - other tools depend on it)
+# Homebrew (must be first; other tools depend on it)
 # =============================================================================
 
 eval "$(/opt/homebrew/bin/brew shellenv)"
+
 # =============================================================================
 # PATH Configuration
 # =============================================================================
@@ -59,18 +60,18 @@ export LESS_TERMCAP_ZW=$(tput rsupm)
 # Shell Options
 # =============================================================================
 
-shopt -s checkwinsize   # Update LINES and COLUMNS after each command
-shopt -s extglob        # Extended pattern matching
-shopt -s globstar       # Recursive globbing with **
-shopt -s histappend     # Append to history, don't overwrite
-shopt -s cmdhist        # Store multi-line commands in one entry
+shopt -s checkwinsize  # Update LINES and COLUMNS after each command
+shopt -s extglob       # Extended pattern matching
+shopt -s globstar      # Recursive globbing with **
+shopt -s histappend    # Append to history, don't overwrite
+shopt -s cmdhist       # Store multi-line commands in one entry
 
 # =============================================================================
 # History Configuration
 # =============================================================================
 
 HISTCONTROL=erasedups:ignorespace
-HISTIGNORE="ls:la:ll:clear:tmux_attach"
+HISTIGNORE="ls:la:ll:clear:tmux_attach:rex_attach"
 HISTSIZE=50000
 HISTFILESIZE=50000
 HISTFILE=~/.bash_history
@@ -90,15 +91,19 @@ bind 'TAB:complete'
 # Aliases
 # =============================================================================
 
+# Misc
+alias :q='exit'
+
 # Colors
 alias ls='ls --color=auto'
 alias grep='grep --color=auto'
-alias fgrep='fgrep --color=auto'
 alias egrep='egrep --color=auto'
+alias fgrep='fgrep --color=auto'
 
 # Listing (eza)
 alias ll='eza -l'
 alias la='eza -al'
+alias al='eza -al'
 alias tree='eza -T'
 alias gtree='eza --git-ignore -T'
 alias cat='bat'
@@ -109,9 +114,9 @@ alias vim='nvim'
 
 # Git
 alias gs='git status'
+alias gcd='cd $(git rev-parse --show-toplevel)'
 alias gl='git --no-pager log --oneline --decorate --graph -n 32'
 alias glr='git --no-pager log --oneline --decorate --reverse'
-alias gcd='cd $(git rev-parse --show-toplevel)'
 
 # Kubernetes
 alias k='kubectl'
@@ -127,12 +132,12 @@ alias cnvim='cd ~/.config/nvim'
 # ------------------------------------
 # Decode jwt tokens
 # ------------------------------------
-jwt() {
-  jq -R 'split(".")[0:2][]
-         | gsub("-";"+") | gsub("_";"/")
-         | @base64d | fromjson
-         | if .iat? then .iat_date = (.iat | todate) else . end
-         | if .exp? then .exp_date = (.exp | todate) else . end' <<< "${1:-$(cat)}"
+jwt-decode() {
+    jq -R 'split(".")[0:2][]
+        | gsub("-";"+") | gsub("_";"/")
+        | @base64d | fromjson
+        | if .iat? then .iat_date = (.iat | todate) else . end
+        | if .exp? then .exp_date = (.exp | todate) else . end' <<< "${1:-$(cat)}"
 }
 
 # ------------------------------------
@@ -238,6 +243,67 @@ workspace() {
 }
 
 # ------------------------------------
+# Switch the Rex app to a session (and optionally a tab).
+# Targets the connected app explicitly: after an app restart the old
+# connection lingers as "lost" and an untargeted `rex do` is ambiguous.
+# ------------------------------------
+_rex_select() {
+    local client
+    client=$(rex client ls --json | jq -r \
+        'first(.clients[] | select(.info.kind == "app" and .connection_state == "connected") | .client_id) // empty')
+    [[ -z "$client" ]] && { echo "rex: no connected Rex app" >&2; return 1; }
+    rex -C "$client" do session.select session_id="$1" ${2:+window_id="$2"} >/dev/null
+}
+
+# ------------------------------------
+# Rex session selector (Ctrl+P inside Rex)
+# ------------------------------------
+rex_attach() {
+    local id
+    id=$(rex ls --json | jq -r '.sessions[] | "\(.label)\t\(.session_id)"' \
+        | fzf --exit-0 --reverse --header 'Select Session' --delimiter='\t' --with-nth=1 \
+        | cut -f2)
+    if [[ -n "$id" ]]; then
+        _rex_select "$id"
+    fi
+}
+
+# ------------------------------------
+# Rex workspace session manager (Ctrl+O inside Rex)
+# ------------------------------------
+rex_workspace() {
+    local repo_path session_name dir session_id window_id
+    repo_path=$(
+        {
+            find ~/Workspace/dev.azure.com -mindepth 3 -maxdepth 3 -type d
+            find ~/Workspace/github.com -mindepth 2 -maxdepth 2 -type d
+        } | sed 's|'"$HOME"'/Workspace/||' | fzf --height 40% --reverse
+    )
+    [[ -z "$repo_path" ]] && return
+
+    # Same session naming as workspace()
+    case "$repo_path" in
+        github.com/*)    session_name=${repo_path#github.com/Hashiraee/} ;;
+        *)               session_name=${repo_path#dev.azure.com/Organization/} ;;
+    esac
+    session_name=$(echo "$session_name" | tr '/.' '__')
+    dir="$HOME/Workspace/$repo_path"
+
+    session_id=$(rex ls --json | jq -r --arg l "$session_name" \
+        'first(.sessions[] | select(.label == $l) | .session_id) // empty')
+
+    if [[ -n "$session_id" ]]; then
+        _rex_select "$session_id"
+    else
+        # New session with 3 tabs, the second one active
+        session_id=$(rex new "$session_name" -c "$dir" --json | jq -er '.session_id') || return
+        window_id=$(rex window new -s "$session_id" -c "$dir" --json | jq -er '.window_id') || return
+        rex window new -s "$session_id" -c "$dir" --focus=false >/dev/null
+        _rex_select "$session_id" "$window_id"
+    fi
+}
+
+# ------------------------------------
 # Cloud credential loaders
 # ------------------------------------
 anthropic() {
@@ -264,7 +330,7 @@ azure() {
     local credentials
 
     credentials=$(pass "azure/${instance}" 2>/dev/null) || {
-        echo "No credentials found for instance: $instance" >&2
+        echo "No credentials found for instance: $instance" 1>&2
         return 1
     }
 
@@ -278,7 +344,7 @@ bedrock() {
     local credentials
 
     credentials=$(pass "aws/region-${region}" 2>/dev/null) || {
-        echo "No credentials found for profile: $region" >&2
+        echo "No credentials found for profile: $region" 1>&2
         return 1
     }
 
@@ -308,7 +374,7 @@ eval "$(fzf --bash)"
 # Large tmux popup (90% wide, 70% tall)
 export FZF_TMUX_OPTS="-p90%,70%"
 
-# Classic bottom-up layout, border, inherit terminal's ANSI colors
+# Layout
 export FZF_DEFAULT_OPTS="--layout=default --border --no-scrollbar"
 
 # fd as the finder
@@ -347,8 +413,15 @@ source <(flux completion bash)
 # Key Bindings
 # =============================================================================
 
-bind '"\C-p":"\C-utmux_attach\n"' 2>/dev/null
-bind -x '"\C-o":"workspace"' 2>/dev/null
+if [[ -n "$REX_BLOCK" ]]; then
+    bind '"\C-p":"\C-urex_attach\n"' 2>/dev/null
+    bind -x '"\C-o":"rex_workspace"' 2>/dev/null
+else
+    bind '"\C-p":"\C-utmux_attach\n"' 2>/dev/null
+    bind -x '"\C-o":"workspace"' 2>/dev/null
+fi
+bind '"\C-f":"\ec"'
+bind -x '"\ea":"azsub"' 2>/dev/null
 
 # =============================================================================
 # Prompt
