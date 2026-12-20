@@ -50,7 +50,7 @@ local function on_attach(client, bufnr)
 
     if client:supports_method(methods.textDocument_documentHighlight) then
         local under_cursor_highlights_group =
-            vim.api.nvim_create_augroup('Hashiraee/cursor_highlights', { clear = false })
+        vim.api.nvim_create_augroup('Hashiraee/cursor_highlights', { clear = false })
         vim.api.nvim_create_autocmd({ 'CursorHold', 'InsertLeave' }, {
             group = under_cursor_highlights_group,
             desc = 'Highlight references under the cursor',
@@ -108,7 +108,10 @@ vim.diagnostic.config {
     severity_sort = true,
 
     jump = {
-        float = true,
+        on_jump = function(diagnostic, bufnr)
+            if not diagnostic then return end
+            vim.diagnostic.open_float({ bufnr = bufnr, scope = 'cursor', focus = false })
+        end,
     }
 }
 
@@ -166,10 +169,10 @@ vim.api.nvim_create_autocmd({ 'BufReadPre', 'BufNewFile' }, {
     once = true,
     callback = function()
         local server_configs = vim.iter(vim.api.nvim_get_runtime_file('lsp/*.lua', true))
-            :map(function(file)
-                return vim.fn.fnamemodify(file, ':t:r')
-            end)
-            :totable()
+        :map(function(file)
+            return vim.fn.fnamemodify(file, ':t:r')
+        end)
+        :totable()
         vim.lsp.enable(server_configs)
     end,
 })
