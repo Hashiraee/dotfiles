@@ -7,6 +7,9 @@ Plugin.dependencies = {
 
 Plugin.lazy = false
 
+-- Without the folder obsidian.nvim stops with an error
+Plugin.cond = vim.fn.isdirectory(vim.fn.expand("~/Workspace/github.com/Hashiraee/notes")) == 1
+
 Plugin.opts = {
     legacy_commands = false,
     ui = {
