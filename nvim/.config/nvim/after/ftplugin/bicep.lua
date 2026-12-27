@@ -12,6 +12,7 @@ end, { buffer = true, silent = true })
 
 -- Enable format on save for Bicep files
 vim.api.nvim_create_autocmd('BufWritePre', {
+    group = vim.api.nvim_create_augroup('bicep_format', { clear = true }),
     pattern = { "*.bicep", "*.bicepparam" },
     callback = function()
         vim.lsp.buf.format()

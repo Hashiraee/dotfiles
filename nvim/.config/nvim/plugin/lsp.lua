@@ -49,6 +49,7 @@ local function on_attach(client, bufnr)
     if client:supports_method(methods.textDocument_documentHighlight) then
         local under_cursor_highlights_group =
         vim.api.nvim_create_augroup('Hashiraee/cursor_highlights', { clear = false })
+        vim.api.nvim_clear_autocmds({ group = under_cursor_highlights_group, buffer = bufnr })
         vim.api.nvim_create_autocmd({ 'CursorHold', 'InsertLeave' }, {
             group = under_cursor_highlights_group,
             desc = 'Highlight references under the cursor',
@@ -80,7 +81,7 @@ vim.diagnostic.config {
             [vim.diagnostic.severity.INFO] = diagnostic_icons.INFO,
         },
         numhl = {
-            [vim.diagnostic.severity.ERROR] = "DiagnosticSignWarn",
+            [vim.diagnostic.severity.ERROR] = "DiagnosticSignError",
             [vim.diagnostic.severity.WARN] = "DiagnosticSignWarn",
             [vim.diagnostic.severity.HINT] = "DiagnosticSignHint",
             [vim.diagnostic.severity.INFO] = "DiagnosticSignInfo",
@@ -138,15 +139,16 @@ end
 -- Update mappings when registering dynamic capabilities.
 local register_capability = vim.lsp.handlers[methods.client_registerCapability]
 vim.lsp.handlers[methods.client_registerCapability] = function(err, res, ctx)
-    local client = vim.lsp.get_client_by_id(ctx.client_id)
+    local result = register_capability(err, res, ctx)
 
-    if not client then
-        return
+    local client = vim.lsp.get_client_by_id(ctx.client_id)
+    if client then
+        for bufnr in pairs(client.attached_buffers) do
+            on_attach(client, bufnr)
+        end
     end
 
-    on_attach(client, vim.api.nvim_get_current_buf())
-
-    return register_capability(err, res, ctx)
+    return result
 end
 
 vim.api.nvim_create_autocmd('LspAttach', {

@@ -1,5 +1,16 @@
 -- Highlight, edit, and navigate code.
 
+-- Highlighting
+vim.api.nvim_create_autocmd("FileType", {
+    group = vim.api.nvim_create_augroup("treesitter_highlight", { clear = true }),
+    callback = function(args)
+        local lang = vim.treesitter.language.get_lang(args.match)
+        if lang and vim.treesitter.language.add(lang) then
+            vim.treesitter.start(args.buf, lang)
+        end
+    end,
+})
+
 -- Sticky context
 require("treesitter-context").setup({
     max_lines = 3,
@@ -54,6 +65,7 @@ require("nvim-treesitter").install({
     "go",
     "hcl",
     "javascript",
+    "json",
     "lua",
     "markdown_inline",
     "markdown",

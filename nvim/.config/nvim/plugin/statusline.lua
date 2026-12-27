@@ -78,7 +78,8 @@ end
 
 local function mode()
     local current_mode = vim.api.nvim_get_mode().mode
-    return string.format(" %s ", modes[current_mode]):upper()
+    local name = modes[current_mode] or modes[current_mode:sub(1, 1)] or current_mode
+    return string.format(" %s ", name):upper()
 end
 
 
@@ -220,10 +221,6 @@ local function lsp()
         info = "%#LspDiagnosticsInfo#" .. assets.lsp.info .. count["info"] .. " "
     end
 
-    if count["errors"] ~= 0 and count["warnings"] ~= 0 and count["hints"] ~= 0 and count["info"] ~= 0 then
-        return ""
-    end
-
     return "" .. errors .. warnings .. hints .. info
 end
 
@@ -265,9 +262,9 @@ local function filetype()
     local icon = require("nvim-web-devicons").get_icon(file_name, extension)
 
     if icon == nil then
-        return " " .. assets.file .. " "
+        return " %(%m %)" .. assets.file .. " "
     else
-        return (assets.show_modified and "%m" or " ") .. "" .. icon .. " " .. file_name .. " "
+        return " %(%m %)" .. icon .. " " .. file_name .. " "
     end
 end
 

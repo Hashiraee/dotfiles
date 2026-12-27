@@ -22,7 +22,7 @@ local function rex(args, stdin)
   return res.stdout
 end
 
-vim.keymap.set("v", "<leader>cs", function()
+vim.keymap.set("x", "<leader>cs", function()
   vim.cmd('normal! "zy')
   local code = (vim.fn.getreg("z"):gsub("\n$", ""))
   code = (code:gsub("\t", "  "))

@@ -7,10 +7,9 @@ vim.bo.commentstring = '# %s'
 
 -- Automatically format .tf and .tfvars files on save
 vim.api.nvim_create_autocmd({ "BufWritePre" }, {
+    group = vim.api.nvim_create_augroup("terraform_format", { clear = true }),
     pattern = { "*.tf", "*.tfvars" },
     callback = function()
         vim.lsp.buf.format()
     end,
 })
-
-vim.treesitter.start()

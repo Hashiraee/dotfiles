@@ -2,44 +2,44 @@
 local opts = { noremap = true, silent = true }
 
 -- Disable useless binding
-vim.keymap.set({ "n", "v" }, "Q", "<Nop>", opts)
+vim.keymap.set({ "n", "x" }, "Q", "<Nop>", opts)
 
 -- Unbind Space (Leader)
-vim.keymap.set({ "n", "v" }, "<Space>", "<Nop>", opts)
+vim.keymap.set({ "n", "x" }, "<Space>", "<Nop>", opts)
 
 -- Use ESC to turn off search highlighting
 vim.keymap.set("n", "<Esc>", "<CMD>noh<CR>", opts)
 
 -- Remap window actions
-vim.keymap.set({ "n", "v" }, "<Leader>w", "<C-w>", opts)
+vim.keymap.set({ "n", "x" }, "<Leader>w", "<C-w>", opts)
 
 -- Yank to system clipboard
-vim.keymap.set({ "n", "v" }, "<Leader>y", '"+y', { noremap = true, silent = false })
+vim.keymap.set({ "n", "x" }, "<Leader>y", '"+y', { noremap = true, silent = false })
 
 -- Yank to system clipboard
-vim.keymap.set({ "n", "v" }, "<Leader>Y", '"+y$', { noremap = true, silent = false })
+vim.keymap.set({ "n", "x" }, "<Leader>Y", '"+y$', { noremap = true, silent = false })
 
 -- Delete to system clipboard
-vim.keymap.set({ "n", "v" }, "<Leader>d", '"+d', { noremap = true, silent = false })
+vim.keymap.set({ "n", "x" }, "<Leader>d", '"+d', { noremap = true, silent = false })
 
 -- Put from system clipboard below
-vim.keymap.set({ "n", "v" }, "<Leader>p", '"+p', { noremap = true, silent = false })
+vim.keymap.set({ "n", "x" }, "<Leader>p", '"+p', { noremap = true, silent = false })
 
 -- Put from system keyboard above
-vim.keymap.set({ "n", "v" }, "<Leader>P", '"+P', { noremap = true, silent = false })
+vim.keymap.set({ "n", "x" }, "<Leader>P", '"+P', { noremap = true, silent = false })
 
 -- Remap for dealing with word wrap
 vim.keymap.set("n", "j", "v:count == 0 ? 'gj' : 'j'", { expr = true, silent = true })
 vim.keymap.set("n", "k", "v:count == 0 ? 'gk' : 'k'", { expr = true, silent = true })
 
 -- Don't copy the replaced text after pasting in visual mode
-vim.keymap.set("v", "p", '"_dp', opts)
-vim.keymap.set("v", "P", '"_dP', opts)
+vim.keymap.set("x", "p", '"_dp', opts)
+vim.keymap.set("x", "P", '"_dP', opts)
 vim.keymap.set("n", "x", '"_x', opts)
 
 -- Better indenting
-vim.keymap.set("v", "<", "<gv", opts)
-vim.keymap.set("v", ">", ">gv", opts)
+vim.keymap.set("x", "<", "<gv", opts)
+vim.keymap.set("x", ">", ">gv", opts)
 
 -- Keep search centered
 vim.keymap.set("n", "n", "nzzzv", opts)

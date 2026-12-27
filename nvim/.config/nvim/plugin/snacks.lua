@@ -97,7 +97,7 @@ vim.keymap.set("n", "<leader>gb", function() snacks.picker.git_branches() end)
 vim.keymap.set("n", "<leader>gl", function() snacks.picker.git_log() end)
 vim.keymap.set("n", "<leader>gs", function() snacks.picker.git_status() end)
 vim.keymap.set("n", "<leader>gd", function() snacks.picker.git_diff() end)
-vim.keymap.set({ "n", "v" }, "<leader>go", function() snacks.gitbrowse() end)
+vim.keymap.set({ "n", "x" }, "<leader>go", function() snacks.gitbrowse() end)
 
 -- LSP Picker
 vim.keymap.set("n", "<leader>ss", function() snacks.picker.lsp_symbols() end)
