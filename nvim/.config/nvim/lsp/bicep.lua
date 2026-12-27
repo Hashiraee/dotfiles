@@ -7,6 +7,12 @@ return {
     },
     filetypes = { 'bicep' },
     root_markers = { 'main.bicep', '.git' },
+    get_language_id = function(bufnr, filetype)
+        if vim.api.nvim_buf_get_name(bufnr):match('%.bicepparam$') then
+            return 'bicep-params'
+        end
+        return filetype
+    end,
     settings = {
         bicep = {
             diagnostics = {

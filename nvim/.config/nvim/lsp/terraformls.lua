@@ -4,19 +4,17 @@
 return {
     cmd = { "terraform-ls", "serve" },
     filetypes = { 'terraform' },
-    root_markers = { '.terraform', '.git/' },
+    root_markers = { '.terraform', '.git' },
     init_options = {
         ignoreSingleFileWarning = true,
-    },
-    settings = {
-        terraform = {
-            experimentalFeatures = {
-                validateOnSave = true,
-            },
-            format = {
-                enable = true,
-                formatOnSave = true,
-            },
+        experimentalFeatures = {
+            validateOnSave = true,
         },
     },
+    get_language_id = function(bufnr, filetype)
+        if vim.api.nvim_buf_get_name(bufnr):match('%.tfvars$') then
+            return 'terraform-vars'
+        end
+        return filetype
+    end,
 }

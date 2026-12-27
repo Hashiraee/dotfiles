@@ -1,15 +1,19 @@
+-- Yank the selection as a fenced code block under a "file:first-last" header.
+local function selection()
+  vim.cmd('normal! "zy')
+  local code = (vim.fn.getreg("z"):gsub("\n$", ""))
+  code = (code:gsub("\t", "  "))
+  local header = string.format("%s:%d-%d",
+    vim.fn.expand("%:."), vim.fn.line("'<"), vim.fn.line("'>"))
+  return string.format("%s\n```%s\n%s\n```\n", header, vim.bo.filetype, code)
+end
+
 -- tmux version
--- vim.keymap.set("v", "<leader>cs", function()
---   vim.cmd('normal! "zy')
---   local code = (vim.fn.getreg("z"):gsub("\n$", ""))
---   code = (code:gsub("\t", "  "))
---   local header = string.format("%s:%d-%d",
---     vim.fn.expand("%:."), vim.fn.line("'<"), vim.fn.line("'>"))
---   local text = string.format("%s\n```%s\n%s\n```\n", header, vim.bo.filetype, code)
---   vim.fn.system({ "tmux", "load-buffer", "-b", "nvim-sel", "-" }, text)
---   vim.fn.system({ "tmux", "paste-buffer", "-d", "-r", "-b", "nvim-sel", "-t", "{left}" })
---   vim.fn.system({ "tmux", "select-pane", "-t", "{left}" })
--- end, { desc = "Send selection to Claude Code pane" })
+local function send_tmux(text)
+  vim.fn.system({ "tmux", "load-buffer", "-b", "nvim-sel", "-" }, text)
+  vim.fn.system({ "tmux", "paste-buffer", "-d", "-r", "-b", "nvim-sel", "-t", "{left}" })
+  vim.fn.system({ "tmux", "select-pane", "-t", "{left}" })
+end
 
 -- Rex version
 -- Run a rex command. Returns its output, or nil after reporting a failure.
@@ -22,14 +26,7 @@ local function rex(args, stdin)
   return res.stdout
 end
 
-vim.keymap.set("x", "<leader>cs", function()
-  vim.cmd('normal! "zy')
-  local code = (vim.fn.getreg("z"):gsub("\n$", ""))
-  code = (code:gsub("\t", "  "))
-  local header = string.format("%s:%d-%d",
-    vim.fn.expand("%:."), vim.fn.line("'<"), vim.fn.line("'>"))
-  local text = string.format("%s\n```%s\n%s\n```\n", header, vim.bo.filetype, code)
-
+local function send_rex(text)
   if not vim.env.REX_BLOCK then
     vim.notify("Not running inside Rex", vim.log.levels.WARN)
     return
@@ -54,4 +51,11 @@ vim.keymap.set("x", "<leader>cs", function()
   end
 
   rex({ "send", "-b", target }, text)
+end
+
+-- Rex on macOS, tmux everywhere else.
+local send = vim.fn.has("mac") == 1 and send_rex or send_tmux
+
+vim.keymap.set("x", "<leader>cs", function()
+  send(selection())
 end, { desc = "Send selection to Claude Code pane" })

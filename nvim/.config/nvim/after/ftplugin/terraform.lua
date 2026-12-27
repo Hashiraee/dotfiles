@@ -9,7 +9,9 @@ vim.bo.commentstring = '# %s'
 vim.api.nvim_create_autocmd({ "BufWritePre" }, {
     group = vim.api.nvim_create_augroup("terraform_format", { clear = true }),
     pattern = { "*.tf", "*.tfvars" },
-    callback = function()
-        vim.lsp.buf.format()
+    callback = function(args)
+        if #vim.lsp.get_clients({ bufnr = args.buf, method = "textDocument/formatting" }) > 0 then
+            vim.lsp.buf.format({ bufnr = args.buf })
+        end
     end,
 })
