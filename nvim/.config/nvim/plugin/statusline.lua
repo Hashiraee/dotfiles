@@ -17,27 +17,44 @@ local assets = {
 }
 
 
-local palette = require("rose-pine.palette")
-local colors = {
-    normal = {
-        section = { bg = palette.rose, fg = palette.base, gui = "bold" },
-    },
-    insert = {
-        section = { bg = palette.foam, fg = palette.base, gui = "bold" },
-    },
-    visual = {
-        section = { bg = palette.iris, fg = palette.base, gui = "bold" },
-    },
-    replace = {
-        section = { bg = palette.pine, fg = palette.base, gui = "bold" },
-    },
-    command = {
-        section = { bg = palette.love, fg = palette.base, gui = "bold" },
-    },
-    inactive = {
-        section = { bg = palette.gold, fg = palette.base, gui = "bold" },
-    },
+local severity = vim.diagnostic.severity
+local diagnostics = {
+    { level = severity.ERROR, hl = "DiagnosticError", icon = assets.lsp.error },
+    { level = severity.WARN, hl = "DiagnosticWarn", icon = assets.lsp.warning },
+    { level = severity.HINT, hl = "DiagnosticHint", icon = assets.lsp.hint },
+    { level = severity.INFO, hl = "DiagnosticInfo", icon = assets.lsp.info },
 }
+
+-- clashes[kind][hl]: that diagnostic color is the bar color in that mode.
+local clashes = {}
+
+
+-- Colors come from the colorscheme, unless it defines these groups itself.
+local function set_highlights()
+    local function color(group, attr)
+        return vim.api.nvim_get_hl(0, { name = group, link = false })[attr]
+    end
+
+    local sources = {
+        Normal = "Function",
+        Insert = "Type",
+        Visual = "PreProc",
+        Replace = "Keyword",
+        Command = "DiagnosticError",
+        Inactive = "String",
+    }
+    local text = color("CurSearch", "fg") or color("Normal", "bg")
+
+    for kind, source in pairs(sources) do
+        vim.api.nvim_set_hl(0, "Statusline" .. kind, { fg = text, bg = color(source, "fg"), default = true })
+
+        local bar = color("Statusline" .. kind, "bg")
+        clashes[kind] = {}
+        for _, d in ipairs(diagnostics) do
+            clashes[kind][d.hl] = color(d.hl, "fg") == bar
+        end
+    end
+end
 
 
 local modes = {
@@ -64,16 +81,16 @@ local modes = {
 }
 
 
-local function set_mode_colors()
-    -- Set custom colors for each mode
-    vim.api.nvim_set_hl(0, "StatuslineAccent", { fg = colors.normal.section.fg, bg = colors.normal.section.bg })
-    vim.api.nvim_set_hl(0, "StatuslineInsertAccent", { fg = colors.insert.section.fg, bg = colors.insert.section.bg })
-    vim.api.nvim_set_hl(0, "StatuslineVisualAccent", { fg = colors.visual.section.fg, bg = colors.visual.section.bg })
-    vim.api.nvim_set_hl(0, "StatuslineReplaceAccent", { fg = colors.replace.section.fg, bg = colors.replace.section.bg })
-    vim.api.nvim_set_hl(0, "StatuslineCmdLineAccent", { fg = colors.command.section.fg, bg = colors.command.section.bg })
-    vim.api.nvim_set_hl(0, "StatuslineTerminalAccent", { fg = colors.command.section.fg, bg = colors.command.section.bg })
-    vim.api.nvim_set_hl(0, "StatuslineInactiveAccent", { fg = colors.inactive.section.fg, bg = colors.inactive.section.bg })
-end
+local mode_kinds = {
+    ["n"] = "Normal",
+    ["i"] = "Insert",
+    ["v"] = "Visual",
+    ["V"] = "Visual",
+    ["\22"] = "Visual",
+    ["R"] = "Replace",
+    ["c"] = "Command",
+    ["t"] = "Command",
+}
 
 
 local function mode()
@@ -83,50 +100,13 @@ local function mode()
 end
 
 
-local function setup_lsp_highlights()
-    local current_mode = vim.api.nvim_get_mode().mode
-    local mode_color_bg = colors.normal.section.bg
-
-    if current_mode == "i" or current_mode == "ic" then
-        mode_color_bg = colors.insert.section.bg
-    elseif current_mode == "v" or current_mode == "V" or current_mode == "" then
-        mode_color_bg = colors.visual.section.bg
-    elseif current_mode == "R" then
-        mode_color_bg = colors.replace.section.bg
-    elseif current_mode == "c" then
-        mode_color_bg = colors.command.section.bg
-    elseif current_mode == "t" then
-        mode_color_bg = colors.command.section.bg
-    end
-
-    vim.api.nvim_set_hl(0, "LspDiagnosticsError", { fg = colors.command.section.bg, bg = mode_color_bg })
-    vim.api.nvim_set_hl(0, "LspDiagnosticsWarning", { fg = colors.inactive.section.bg, bg = mode_color_bg })
-    vim.api.nvim_set_hl(0, "LspDiagnosticsInfo", { fg = colors.insert.section.bg, bg = mode_color_bg })
-    vim.api.nvim_set_hl(0, "LspDiagnosticsHint", { fg = colors.visual.section.bg, bg = mode_color_bg })
+local function mode_kind()
+    return mode_kinds[vim.api.nvim_get_mode().mode:sub(1, 1)] or "Normal"
 end
 
 
-local function update_mode_colors()
-    local current_mode = vim.api.nvim_get_mode().mode
-    local mode_color = "%#StatuslineAccent#"
-
-    if current_mode == "n" then
-        mode_color = "%#StatuslineAccent#"
-    elseif current_mode == "i" or current_mode == "ic" then
-        mode_color = "%#StatuslineInsertAccent#"
-    elseif current_mode == "v" or current_mode == "V" or current_mode == "" then
-        mode_color = "%#StatuslineVisualAccent#"
-    elseif current_mode == "R" then
-        mode_color = "%#StatuslineReplaceAccent#"
-    elseif current_mode == "c" then
-        mode_color = "%#StatuslineCmdLineAccent#"
-    elseif current_mode == "t" then
-        mode_color = "%#StatuslineTerminalAccent#"
-    end
-
-    -- Setup highlight for LSP symbols
-    setup_lsp_highlights()
-    return mode_color
+local function accent()
+    return "%#Statusline" .. mode_kind() .. "#"
 end
 
 
@@ -190,39 +170,22 @@ local function lsp_progress()
 end
 
 
-local function lsp()
-    local count = {}
-    local levels = {
-        errors = vim.diagnostic.severity.ERROR,
-        warnings = vim.diagnostic.severity.WARN,
-        info = vim.diagnostic.severity.INFO,
-        hints = vim.diagnostic.severity.HINT
-    }
-
-    for k, level in pairs(levels) do
-        count[k] = vim.tbl_count(vim.diagnostic.get(0, { severity = level }))
-    end
-
-    local errors = ""
-    local warnings = ""
-    local hints = ""
-    local info = ""
-
-    if count["errors"] ~= 0 then
-        errors = "%#LspDiagnosticsError#" .. assets.lsp.error .. count["errors"] .. " "
-    end
-    if count["warnings"] ~= 0 then
-        warnings = "%#LspDiagnosticsWarning#" .. assets.lsp.warning .. count["warnings"] .. " "
-    end
-    if count["hints"] ~= 0 then
-        hints = "%#LspDiagnosticsHint#" .. assets.lsp.hint .. count["hints"] .. " "
-    end
-    if count["info"] ~= 0 then
-        info = "%#LspDiagnosticsInfo#" .. assets.lsp.info .. count["info"] .. " "
-    end
-
-    return "" .. errors .. warnings .. hints .. info
-end
+-- Format of vim.diagnostic.status()
+vim.diagnostic.config({
+    status = {
+        format = function(counts)
+            local hidden = clashes[mode_kind()]
+            local parts = {}
+            for _, d in ipairs(diagnostics) do
+                if counts[d.level] then
+                    local hl = hidden[d.hl] and accent() or ("%$" .. d.hl .. "$")
+                    table.insert(parts, hl .. d.icon .. counts[d.level] .. " ")
+                end
+            end
+            return table.concat(parts)
+        end,
+    },
+})
 
 
 local function lsp_status()
@@ -277,19 +240,14 @@ end
 
 Statusline = {}
 
----@diagnostic disable-next-line: duplicate-set-field
-Statusline.active = function()
-    set_mode_colors()
+function Statusline.active()
     return table.concat({
-        "%#Statusline#",
-        update_mode_colors(),
+        accent(),
         mode(),
         git(),
         lsp_progress(),
-        lsp(),
-        update_mode_colors(),
-        "%=%#StatusLineExtra#",
-        update_mode_colors(),
+        vim.diagnostic.status(),
+        "%=",
         lsp_status(),
         file_position(),
         line_info(),
@@ -298,13 +256,10 @@ Statusline.active = function()
     })
 end
 
----@diagnostic disable-next-line: duplicate-set-field
 function Statusline.inactive()
     return table.concat({
-        "%#StatuslineInactiveAccent#",
-        " ",
-        "%#StatuslineInactiveAccent#",
-        "%f",
+        "%#StatuslineInactive#",
+        " %f",
         "%=",
         directory(),
     })
@@ -331,3 +286,10 @@ vim.api.nvim_create_autocmd({ "WinLeave", "BufLeave" }, {
         vim.opt_local.statusline = "%!v:lua.Statusline.inactive()"
     end,
 })
+
+vim.api.nvim_create_autocmd("ColorScheme", {
+    group = statusline_group,
+    callback = set_highlights,
+})
+
+set_highlights()
