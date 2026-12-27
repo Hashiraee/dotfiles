@@ -397,10 +397,8 @@ local groups = {
     BlinkCmpKindUnit = { link = '@constant' },
     BlinkCmpKindValue = { link = '@constant' },
     BlinkCmpKindVariable = { link = '@variable' },
-    BlinkCmpKindCopilot = { fg = colors.clay },
 
     -- AI completions.
-    CopilotSuggestion = { link = 'Comment' },
     ComplHint = { link = 'Comment' },
 
     -- Gitsigns.

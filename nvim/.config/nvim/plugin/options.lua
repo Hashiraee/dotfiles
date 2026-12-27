@@ -1,7 +1,3 @@
--- Remap space as leader key
-vim.g.mapleader = ' '
-vim.g.maplocalleader = ' '
-
 -- Add border
 vim.o.winborder = "rounded"
 

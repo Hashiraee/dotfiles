@@ -14,7 +14,6 @@ local assets = {
         changed = " ",
         removed = " ",
     },
-    copilot = " ",
 }
 
 
@@ -279,15 +278,6 @@ local function directory()
 end
 
 
--- local function copilot()
---     local copilot_status = require("copilot.api").status.data
---
---     if copilot_status ~= nil then
---         return " " .. assets.copilot .. " "
---     end
--- end
-
-
 Statusline = {}
 
 ---@diagnostic disable-next-line: duplicate-set-field
@@ -303,7 +293,6 @@ Statusline.active = function()
         update_mode_colors(),
         "%=%#StatusLineExtra#",
         update_mode_colors(),
-        -- copilot(),
         lsp_status(),
         file_position(),
         line_info(),

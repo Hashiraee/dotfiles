@@ -1,5 +1,3 @@
-local Plugin = {}
-
 local diagnostic_icons = {
     ERROR = "",
     WARN = "",
@@ -176,5 +174,3 @@ vim.api.nvim_create_autocmd({ 'BufReadPre', 'BufNewFile' }, {
         vim.lsp.enable(server_configs)
     end,
 })
-
-return Plugin

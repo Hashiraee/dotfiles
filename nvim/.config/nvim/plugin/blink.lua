@@ -1,10 +1,4 @@
-local Plugin = { "saghen/blink.cmp" }
-
-Plugin.event = "InsertEnter"
-
-Plugin.version = "1.*"
-
-Plugin.opts = {
+local opts = {
     keymap = {
         preset = "none",
         ['<C-\\>'] = { 'show', 'show_documentation', 'hide_documentation' },
@@ -52,4 +46,11 @@ Plugin.opts = {
     }
 }
 
-return Plugin
+-- Set up on the first insert instead of at startup.
+vim.api.nvim_create_autocmd("InsertEnter", {
+    desc = "Set up blink.cmp",
+    once = true,
+    callback = function()
+        require("blink.cmp").setup(opts)
+    end,
+})
